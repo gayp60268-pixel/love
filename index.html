@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Для тебя ❤️</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: monospace;
+        }
+        canvas {
+            max-width: 98vw;
+            max-height: 82vh;
+        }
+        .caption {
+            color: #ff6b8b;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 12px;
+            opacity: 0;
+            transition: opacity 2s ease-in;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(255, 107, 139, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="caption" id="caption">Люблю тебя ❤️</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.setHeaderColor('#000000');
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const phrase = "люблю тебя ";
+    
+    const img = new Image();
+    img.src = 'photo.jpg';
+
+    img.onload = function() {
+        const cols = 105;
+        const aspect = img.height / img.width;
+        const rows = Math.floor(cols * aspect * 0.58);
+
+        const charW = 8;
+        const charH = 13;
+
+        canvas.width = cols * charW;
+        canvas.height = rows * charH;
+
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCanvas.width = cols;
+        tempCanvas.height = rows;
+        tempCtx.drawImage(img, 0, 0, cols, rows);
+        const imgData = tempCtx.getImageData(0, 0, cols, rows).data;
+
+        let particles = [];
+        let charIndex = 0;
+
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                const i = (y * cols + x) * 4;
+                let r = Math.min(255, imgData[i] * 1.15);
+                let g = Math.min(255, imgData[i + 1] * 1.15);
+                let b = Math.min(255, imgData[i + 2] * 1.15);
+
+                const char = phrase[charIndex % phrase.length];
+                charIndex++;
+
+                if (r + g + b > 35 && char !== ' ') {
+                    particles.push({
+                        x: x * charW,
+                        y: y * charH + charH,
+                        char: char,
+                        color: `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`
+                    });
+                }
+            }
+        }
+
+        particles.sort(() => Math.random() - 0.5);
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = 'bold 12px monospace';
+
+        let current = 0;
+        const batchSize = Math.ceil(particles.length / 130);
+
+        function animate() {
+            for (let i = 0; i < batchSize && current < particles.length; i++, current++) {
+                const p = particles[current];
+                ctx.fillStyle = p.color;
+                ctx.fillText(p.char, p.x, p.y);
+            }
+
+            if (current < particles.length) {
+                requestAnimationFrame(animate);
+            } else {
+                document.getElementById('caption').style.opacity = 1;
+            }
+        }
+
+        animate();
+    };
+</script>
+</body>
+</html>
